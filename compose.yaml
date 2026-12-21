@@ -1,0 +1,13 @@
+x-replica: &replica
+  build: .
+  command: ["-listen", ":9001"]
+services:
+  a: *replica
+  b: *replica
+  c: *replica
+  d: *replica
+  gateway:
+    build: .
+    depends_on: [a, b, c, d]
+    command: ["-listen", ":8080", "-peers", "a:9001,b:9001,c:9001,d:9001"]
+    ports: ["127.0.0.1:8080:8080"]

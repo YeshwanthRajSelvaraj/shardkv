@@ -1,0 +1,15 @@
+goos: windows
+goarch: amd64
+pkg: github.com/YeshwanthRajSelvaraj/shardkv/cluster
+cpu: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+BenchmarkOwners-8   	 4577829	       361.6 ns/op	      64 B/op	       1 allocs/op
+BenchmarkOwners-8   	 3581095	       358.3 ns/op	      64 B/op	       1 allocs/op
+BenchmarkOwners-8   	 2993936	       525.5 ns/op	      64 B/op	       1 allocs/op
+BenchmarkPut-8      	  143608	      7872 ns/op	     688 B/op	       7 allocs/op
+BenchmarkPut-8      	  153592	      9215 ns/op	     688 B/op	       7 allocs/op
+BenchmarkPut-8      	  147957	      7805 ns/op	     688 B/op	       7 allocs/op
+BenchmarkGet-8      	  160404	      8055 ns/op	    1088 B/op	      10 allocs/op
+BenchmarkGet-8      	   42064	     37924 ns/op	    1088 B/op	      10 allocs/op
+BenchmarkGet-8      	   47030	     31751 ns/op	    1088 B/op	      10 allocs/op
+PASS
+ok  	github.com/YeshwanthRajSelvaraj/shardkv/cluster	13.610s

@@ -1,0 +1,9 @@
+syntax = "proto3";
+package shardkv;
+option go_package = "github.com/YeshwanthRajSelvaraj/shardkv/api";
+service Replica {
+  rpc Read(Key) returns (Record);
+  rpc Apply(Record) returns (Record);
+}
+message Key { string key = 1; }
+message Record { string key = 1; string value = 2; uint64 version = 3; }
