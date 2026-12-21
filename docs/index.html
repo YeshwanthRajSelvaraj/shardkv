@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ShardKV / Replica lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #10171c;
+      color: #f4f6f1;
+      font: 16px/1.5 system-ui;
+    }
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 0 4% 32px;
+    }
+    nav,
+    header,
+    footer,
+    .line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    nav {
+      padding: 24px 0;
+      border-bottom: 1px solid #314046;
+      font-weight: 700;
+      font-size: 21px;
+    }
+    a,
+    small,
+    label,
+    footer,
+    output {
+      font: 14px/1.6 monospace;
+      color: #abc0c6;
+    }
+    a {
+      color: #9bf6c6;
+    }
+    h1 {
+      font-size: clamp(34px, 5vw, 54px);
+      letter-spacing: -2px;
+      line-height: 1.1;
+      margin: 38px 0 12px;
+    }
+    p {
+      color: #b7c8cd;
+      margin: 0 0 28px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+    }
+    article,
+    form {
+      border: 1px solid #35444b;
+      border-radius: 18px;
+      background: #18232b;
+      padding: 24px;
+    }
+    article {
+      background: radial-gradient(ellipse, #203736, #152127 72%);
+    }
+    svg {
+      display: block;
+      width: 100%;
+      max-height: 365px;
+      margin: auto;
+    }
+    circle,
+    path {
+      fill: none;
+      stroke: #486166;
+      stroke-width: 1.6;
+    }
+    text {
+      font: 600 16px monospace;
+      text-anchor: middle;
+      fill: white;
+    }
+    g circle {
+      fill: #223039;
+      stroke: #60757c;
+    }
+    g.owns circle {
+      stroke: #92f6be;
+      fill: #20463e;
+    }
+    g.off circle {
+      stroke: #ff957c;
+      fill: #492f30;
+    }
+    g {
+      cursor: pointer;
+    }
+    g:focus circle,
+    g:hover circle {
+      stroke-width: 4;
+    }
+    button,
+    input {
+      font: inherit;
+      padding: 12px 14px;
+      border: 1px solid #43585f;
+      background: #10191e;
+      color: white;
+      border-radius: 8px;
+      min-width: 0;
+    }
+    button {
+      cursor: pointer;
+      flex: 1;
+      font-weight: 600;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    button:hover {
+      border-color: #9bf6c6;
+    }
+    button.primary {
+      background: #9bf6c6;
+      color: #10291e;
+    }
+    input {
+      width: 100%;
+      margin: 4px 0 15px;
+      font-family: monospace;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 0 0 18px;
+    }
+    output {
+      display: block;
+      margin: 16px 0;
+      color: #9bf6c6;
+      overflow-wrap: anywhere;
+      min-height: 46px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid #34454a;
+      padding: 9px 0;
+      font: 14px monospace;
+    }
+    .row span {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+    .row button {
+      flex: none;
+      font: 13px system-ui;
+      padding: 6px 10px;
+    }
+    footer {
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    strong {
+      color: #9bf6c6;
+    }
+    aside {
+      margin: 22px 0;
+      color: #c2d1d5;
+    }
+    @media (max-width: 720px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      article,
+      form {
+        padding: 16px;
+      }
+      svg {
+        max-height: 290px;
+      }
+    }
+  </style>
+  <main>
+    <nav>
+      <span><strong>&#9671;</strong> ShardKV</span
+      ><a href="https://github.com/YeshwanthRajSelvaraj/shardkv"
+        >Source &amp; benchmarks &#8599;</a
+      >
+    </nav>
+    <h1>Replica lab</h1>
+    <p>
+      Write a key, take a node offline and see how a quorum keeps the value
+      available.
+    </p>
+    <div class="grid">
+      <article>
+        <header><b>Key placement</b><small>5 nodes / 3 owners</small></header>
+        <svg viewBox="0 0 400 360" aria-label="Logical replica map">
+          <circle cx="200" cy="180" r="136" stroke-dasharray="3 5" />
+          <g id="paths"></g>
+          <g id="map"></g>
+          <text x="200" y="177" id="count">...</text>
+          <text x="200" y="201" style="font: 13px monospace; fill: #b9c9cd">
+            owners online
+          </text>
+        </svg>
+        <small
+          >Green nodes own this key. Select any node to toggle its availability.
+          Two owners must respond.</small
+        >
+      </article>
+      <form>
+        <h2>Run an operation</h2>
+        <label
+          >Key<input id="key" maxlength="60" value="cart:42" required
+        /></label>
+        <label
+          >Value<input id="value" maxlength="100" value="espresso"
+        /></label>
+        <div class="line">
+          <button disabled class="primary" id="put">PUT</button
+          ><button disabled type="button" id="get">GET</button>
+        </div>
+        <output aria-live="polite">Loading Go WebAssembly...</output>
+        <div id="copies"></div>
+      </form>
+    </div>
+    <aside>
+      <strong>Try read repair.</strong> Take one owner offline. Change the value
+      and press PUT. Bring the owner back, then press GET. Watch the older
+      version catch up.
+    </aside>
+    <footer>
+      Go WebAssembly &middot; In-memory replicas &middot; Refresh to reset<a
+        href="https://github.com/YeshwanthRajSelvaraj"
+        >Yeshwanth Raj Selvaraj</a
+      >
+    </footer>
+  </main>
+  <script src="wasm_exec.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      key = $("#key"),
+      val = $("#value"),
+      out = $("output");
+    function run(op, id) {
+      const k = key.value;
+      if (!k) {
+        out.textContent = "Enter a key.";
+        return;
+      }
+      const {
+        nodes,
+        owners,
+        result: r,
+        failed,
+      } = JSON.parse(executeKV(op, k, id || val.value));
+      const online = owners.filter((n) => !nodes[n].down).length;
+      $("#count").textContent = online + " / 3";
+      $("#count").style.fill = online >= 2 ? "#9bf6c6" : "#ff957c";
+      $("#paths").innerHTML = "";
+      $("#map").innerHTML = "";
+      $("#copies").replaceChildren();
+      Object.entries(nodes).forEach(([n, node], i) => {
+        const a = (i * 2 * Math.PI) / 5,
+          x = 200 + 136 * Math.sin(a),
+          y = 180 - 136 * Math.cos(a),
+          owns = owners.includes(n);
+        if (owns)
+          $("#paths").innerHTML +=
+            '<path stroke-dasharray="4 4" d="M' +
+            (200 + 72 * Math.sin(a)) +
+            " " +
+            (180 - 72 * Math.cos(a)) +
+            " L" +
+            x +
+            " " +
+            y +
+            '"/>';
+        $("#map").innerHTML +=
+          '<g role="button" tabindex="0" aria-label="Toggle node ' +
+          n +
+          '" data-node="' +
+          n +
+          '" class="' +
+          (node.down ? "off" : owns ? "owns" : "") +
+          '"><circle cx="' +
+          x +
+          '" cy="' +
+          y +
+          '" r="33"/><text x="' +
+          x +
+          '" y="' +
+          (y + 1) +
+          '">' +
+          n +
+          '</text><text style="font-size:10px" x="' +
+          x +
+          '" y="' +
+          (y + 16) +
+          '">' +
+          (node.down ? "OFF" : owns ? "OWNER" : "IDLE") +
+          "</text></g>";
+        if (!owns) return;
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML =
+          "<b>" + n + '</b><span></span><button type="button"></button>';
+        const rec = node.record;
+        row.querySelector("span").textContent = rec.Version
+          ? "v" + rec.Version + " / " + rec.Value
+          : "Empty";
+        const btn = row.querySelector("button");
+        btn.textContent = node.down ? "Bring online" : "Take offline";
+        btn.onclick = () => run("toggle", n);
+        $("#copies").append(row);
+      });
+      document.querySelectorAll("[data-node]").forEach((g) => {
+        g.onclick = () => run("toggle", g.dataset.node);
+        g.onkeydown = (e) => {
+          if (["Enter", " "].includes(e.key)) {
+            e.preventDefault();
+            g.onclick();
+          }
+        };
+      });
+      out.style.color = online < 2 ? "#ff957c" : "#9bf6c6";
+      out.textContent = failed
+        ? "Quorum unavailable. A partial write may remain."
+        : op === "toggle" || op === "inspect"
+          ? (online >= 2 ? "Quorum available" : "Quorum unavailable") +
+            " / " +
+            online +
+            " owners online"
+          : op.toUpperCase() +
+            " / " +
+            r.Replies +
+            " replies / " +
+            (r.Version ? "v" + r.Version + " = " + r.Value : "Key missing") +
+            (r.Repaired ? " / repaired " + r.Repaired : "");
+    }
+    async function init() {
+      const go = new Go();
+      const { instance } = await WebAssembly.instantiate(
+        await (await fetch("lab.wasm")).arrayBuffer(),
+        go.importObject,
+      );
+      go.run(instance);
+      run("put");
+      $("#put").disabled = $("#get").disabled = false;
+      $("form").onsubmit = (e) => {
+        e.preventDefault();
+        run("put");
+      };
+      $("#get").onclick = () => run("get");
+      key.oninput = () => run("inspect");
+    }
+    init().catch(
+      () =>
+        (out.textContent =
+          "Could not load the lab. Reload this page to retry."),
+    );
+  </script>
+</html>
