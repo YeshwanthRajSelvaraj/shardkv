@@ -8,6 +8,18 @@ A distributed in-memory key-value store written in Go. Each key maps to three di
 
 The [browser lab](cmd/lab/main_js.go) compiles the same [routing and coordination code](cluster) to WebAssembly. It simulates outages in memory on five nodes. The native server uses separate processes and real gRPC calls.
 
+## Preview from a fresh clone
+
+Use Git and Python 3.8+ for this local preview. Substitute `python3` or `py` if needed.
+
+```sh
+git clone https://github.com/YeshwanthRajSelvaraj/shardkv.git
+cd shardkv
+python -m http.server 8789 --bind 127.0.0.1 --directory docs
+```
+
+Open [localhost:8789](http://127.0.0.1:8789/). Use **Take offline** on one owner, write a new value, bring that owner back and press **GET**. The included `lab.wasm` runs the Go coordinator in your browser. For real gRPC transport, use the cluster instructions below. Stop the preview with Ctrl+C.
+
 ## Architecture
 
 ```mermaid
