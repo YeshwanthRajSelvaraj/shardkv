@@ -128,3 +128,7 @@ python -m http.server 8789 --bind 127.0.0.1 --directory docs
 ```
 
 Open [localhost:8789](http://127.0.0.1:8789/). The bundled Go runtime helper is distributed under the [Go license](docs/GO-LICENSE.txt).
+
+---
+
+If you find this project useful, please consider giving it a ⭐ star!
